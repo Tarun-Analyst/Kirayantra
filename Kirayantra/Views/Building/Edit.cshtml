@@ -1,0 +1,29 @@
+﻿@model Building
+
+<h2>Building profile</h2>
+<form asp-action="Edit" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    Building ka naam <input asp-for="Name" class="form-control" />
+    Owner ka naam <input asp-for="OwnerName" class="form-control" />
+    Owner mobile <input asp-for="OwnerPhone" class="form-control" />
+    Address <input asp-for="Address" class="form-control" />
+    Latitude <input asp-for="Latitude" class="form-control" />
+    Longitude <input asp-for="Longitude" class="form-control" />
+    <button type="button" id="locate" class="btn btn-outline-primary my-2">
+        📍 Meri current location
+    </button><br />
+    Owner photo
+    <input type="file" name="ownerPhoto" accept="image/jpeg,image/png" class="form-control" />
+    Building photo
+    <input type="file" name="buildingPhoto" accept="image/jpeg,image/png" class="form-control" />
+    <button class="btn btn-primary mt-3">Save</button>
+</form>
+
+<script>
+    document.getElementById("locate").onclick = () => {
+        navigator.geolocation.getCurrentPosition(p => {
+            document.getElementById("Latitude").value = p.coords.latitude.toFixed(6);
+            document.getElementById("Longitude").value = p.coords.longitude.toFixed(6);
+        }, () => alert("Location nahi mili. Permission check karein."));
+    };
+</script>

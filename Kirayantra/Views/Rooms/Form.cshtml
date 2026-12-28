@@ -1,0 +1,20 @@
+﻿@model Room
+
+<h2>Room</h2>
+<form asp-action="Save" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+    Room number <input asp-for="Number" class="form-control" />
+    Rent <input asp-for="BaseRent" class="form-control" />
+    Kitne log <input asp-for="Persons" class="form-control" />
+    Naam <input asp-for="TenantName" class="form-control" />
+    Mobile <input asp-for="Phone" class="form-control" />
+    Pichli reading <input asp-for="PreviousReading" class="form-control" />
+    Current reading <input asp-for="CurrentReading" class="form-control" />
+    Kitna mila <input asp-for="Paid" class="form-control" />
+    Kirayedaar ki photo
+    <input type="file" name="tenantPhoto" accept="image/jpeg,image/png" class="form-control" />
+    Kamre ki photo
+    <input type="file" name="roomPhoto" accept="image/jpeg,image/png" class="form-control" />
+    <button class="btn btn-primary mt-3">Save</button>
+</form> 
