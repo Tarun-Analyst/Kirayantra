@@ -1,0 +1,47 @@
+﻿@model Building
+
+<form asp-action="Save" method="post" enctype="multipart/form-data">
+    <h2>@(Model.Id == 0 ? "Nayi building" : "Building edit")</h2>
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+
+    Building ka naam <input asp-for="Name" class="form-control" />
+    @(Model.Id == 0 ? "Kitne rooms banane hain" : "Aur kitne rooms add karne hain")
+    <input type="number" name="newRooms" value="0" min="0" max="500" class="form-control" />
+    Naye rooms ka rent
+    <input type="number" name="rent" value="3500" min="3500" max="5000" class="form-control" />
+
+    Owner ka naam <input asp-for="OwnerName" class="form-control" />
+    Owner mobile <input asp-for="OwnerPhone" class="form-control" />
+
+    House no. aur gali <input asp-for="Street" class="form-control" />
+    Area / mohalla <input asp-for="Area" class="form-control" />
+    City <input asp-for="City" class="form-control" />
+    State <input asp-for="State" class="form-control" />
+    PIN code <input asp-for="PinCode" class="form-control" />
+    <iframe id="map" title="Map" width="100%" height="260" style="border:0"></iframe>
+
+    Owner photo
+    <input type="file" name="ownerPhoto" accept="image/jpeg,image/png" class="form-control" />
+    Building photo
+    <input type="file" name="buildingPhoto" accept="image/jpeg,image/png" class="form-control" />
+
+    <button class="btn btn-primary mt-2">Save</button>
+</form>
+
+<script>
+    // address likhte hi map us jagah par
+    const ids = ["Street", "Area", "City", "State", "PinCode"];
+
+    function showMap() {
+        const address = ids.map(id => document.getElementById(id).value.trim())
+            .filter(Boolean).join(", ");
+        if (address) {
+            document.getElementById("map").src = "https://www.google.com/maps?q="
+                + encodeURIComponent(address) + "&output=embed";
+        }
+    }
+
+    ids.forEach(id => document.getElementById(id).addEventListener("change", showMap));
+    showMap();
+</script>

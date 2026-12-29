@@ -1,68 +1,53 @@
-﻿using System.Text.Json;
-using Kirayantra.Models;
+﻿using Kirayantra.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Kirayantra.Services;
 
-public class AppData
+public class DataStore(AppDbContext db)
 {
-    public Building Building { get; set; } = new();
-    public List<Room> Rooms { get; set; } = [];
-    public int NextId { get; set; } = 1;
-}
+    public List<Building> Buildings() =>
+        db.Buildings.Include(b => b.Rooms).AsNoTracking()
+          .OrderBy(b => b.Name).ToList();
 
-public class DataStore
-{
-    private readonly string path;
-    private readonly AppData data;
-    private readonly Lock gate = new();
+    public Building? FindBuilding(int id) =>
+        db.Buildings.Include(b => b.Rooms).AsNoTracking()
+          .FirstOrDefault(b => b.Id == id);
 
-    public DataStore(IWebHostEnvironment env)
+    // header me owner dikhane ke liye
+    public Building? Owner() =>
+        db.Buildings.AsNoTracking().OrderBy(b => b.Id).FirstOrDefault();
+
+    // building save karo aur naye rooms apne aap banao
+    public void SaveBuilding(Building building, int newRooms, decimal rent)
     {
-        var folder = Path.Combine(env.ContentRootPath, "App_Data");
-        Directory.CreateDirectory(folder);
-        path = Path.Combine(folder, "data.json");
-        data = File.Exists(path)
-            ? JsonSerializer.Deserialize<AppData>(File.ReadAllText(path)) ?? new()
-            : new();
-    }
+        var last = db.Rooms.Where(r => r.BuildingId == building.Id)
+            .Select(r => r.Number).ToList()
+            .Select(n => int.TryParse(n, out var x) ? x : 0)
+            .DefaultIfEmpty(0).Max();
 
-    private void Write() =>
-        File.WriteAllText(path, JsonSerializer.Serialize(data));
-
-    public Building GetBuilding() { lock (gate) return data.Building; }
-
-    public void SaveBuilding(Building building)
-    {
-        lock (gate) { data.Building = building; Write(); }
-    }
-
-    public List<Room> All()
-    {
-        lock (gate) return data.Rooms.OrderBy(r => r.Number).ToList();
-    }
-
-    public Room? Find(int id)
-    {
-        lock (gate) return data.Rooms.FirstOrDefault(r => r.Id == id);
-    }
-
-    public void Save(Room room)
-    {
-        lock (gate)
-        {
-            var index = data.Rooms.FindIndex(r => r.Id == room.Id);
-            if (index >= 0) data.Rooms[index] = room;
-            else
+        for (var i = 1; i <= newRooms; i++)
+            building.Rooms.Add(new Room
             {
-                room.Id = data.NextId++;
-                data.Rooms.Add(room);
-            }
-            Write();
-        }
+                Number = (last + i).ToString(),
+                BaseRent = rent
+            });
+
+        db.Buildings.Update(building);
+        db.SaveChanges();
     }
 
-    public void Delete(int id)
+    public void DeleteBuilding(int id) =>
+        db.Buildings.Where(b => b.Id == id).ExecuteDelete();
+
+    public Room? FindRoom(int id) =>
+        db.Rooms.AsNoTracking().FirstOrDefault(r => r.Id == id);
+
+    public void SaveRoom(Room room)
     {
-        lock (gate) { data.Rooms.RemoveAll(r => r.Id == id); Write(); }
+        db.Rooms.Update(room);
+        db.SaveChanges();
     }
+
+    public void DeleteRoom(int id) =>
+        db.Rooms.Where(r => r.Id == id).ExecuteDelete();
 }

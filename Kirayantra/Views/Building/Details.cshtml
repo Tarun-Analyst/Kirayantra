@@ -1,0 +1,107 @@
+﻿@model Building
+@inject Microsoft.Extensions.Options.IOptions<RentSettings> Rates
+@{
+    var rooms = Model.Rooms.OrderBy(r => r.Number.Length).ThenBy(r => r.Number).ToList();
+    var bills = rooms.ToDictionary(r => r.Id, r => Bill.For(r, Rates.Value));
+}
+
+<div class="hero">
+    @if (Model.BuildingPhoto is not null)
+    {
+        <img src="/photos/@Model.BuildingPhoto" alt="Building" />
+    }
+    <div><h2>@Model.Name</h2><span>📍 @Model.FullAddress</span></div>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+    <a class="btn btn-primary" asp-action="Form" asp-route-id="@Model.Id">Edit / rooms add</a>
+    <form asp-action="Delete" asp-route-id="@Model.Id" method="post"
+          onsubmit="return confirm('Building, saare rooms aur kirayedaar delete honge. Pakka?')">
+        <button class="btn btn-outline-danger">Delete building</button>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="stat">Rooms<b>@rooms.Count</b></div></div>
+    <div class="col-6 col-md-3"><div class="stat">Bhare<b>@rooms.Count(r => r.Persons > 0)</b></div></div>
+    <div class="col-6 col-md-3"><div class="stat">Khaali<b>@rooms.Count(r => r.Persons == 0)</b></div></div>
+    <div class="col-6 col-md-3"><div class="stat">Baaki<b class="text-danger">₹@rooms.Where(r => r.Persons > 0).Sum(r => Math.Max(0, bills[r.Id].Due)).ToString("0")</b></div></div>
+</div>
+
+<div class="row g-3">
+    @foreach (var room in rooms)
+    {
+        var bill = bills[room.Id];
+        <div class="col-md-6 col-lg-4">
+            <div class="card p-3 h-100">
+                <h5>Room @room.Number</h5>
+                @if (room.Persons == 0)
+                {
+                    <p><span class="badge text-bg-warning">Khaali</span> Rent ₹@room.BaseRent.ToString("0")</p>
+                    <a class="btn btn-primary btn-sm mb-2" asp-controller="Rooms" asp-action="Form"
+                       asp-route-id="@room.Id">+ Kirayedaar bharein</a>
+                }
+                else
+                {
+                    var text = $"Namaste {room.TenantName}, room {room.Number}: " +
+                        $"rent Rs {bill.Rent:0}, extra Rs {bill.Extra:0}, " +
+                        $"bijli {bill.Units} unit Rs {bill.Power:0}. " +
+                        $"Total Rs {bill.Total:0}, baaki Rs {bill.Due:0}.";
+                    var link = $"https://wa.me/91{room.Phone}?text={Uri.EscapeDataString(text)}";
+
+                    <div class="d-flex gap-2 mb-2">
+                        <div class="photobox">
+                            @if (room.TenantPhoto is not null)
+                            {
+                                <img class="avatar" src="/photos/@room.TenantPhoto" alt="Kirayedaar" />
+                            }
+                            else
+                            {
+                                <span>👤</span>
+                            }
+                            <small>Photo</small>
+                        </div>
+                        <div class="photobox">
+                            @if (room.AadhaarPhoto is not null)
+                            {
+                                <a href="/photos/@room.AadhaarPhoto" target="_blank">
+                                    <img class="idcard" src="/photos/@room.AadhaarPhoto" alt="Aadhaar" />
+                                </a>
+                            }
+                            else
+                            {
+                                <span>🪪</span>
+                            }
+                            <small>Aadhaar @(room.AadhaarLast4 is null ? "" : "XXXX " + room.AadhaarLast4)</small>
+                        </div>
+                    </div>
+                    <p><b>@room.TenantName</b> · @room.Persons log · @room.Phone</p>
+                    <table class="table table-sm">
+                        <tr><td>Rent</td><td class="text-end">₹@bill.Rent.ToString("0")</td></tr>
+                        <tr><td>Extra person</td><td class="text-end">₹@bill.Extra.ToString("0")</td></tr>
+                        <tr><td>Bijli (@bill.Units unit)</td><td class="text-end">₹@bill.Power.ToString("0")</td></tr>
+                        <tr class="fw-bold"><td>Total</td><td class="text-end">₹@bill.Total.ToString("0")</td></tr>
+                        <tr><td>Mila</td><td class="text-end">₹@bill.Paid.ToString("0")</td></tr>
+                        <tr class="fw-bold text-danger"><td>Baaki</td><td class="text-end">₹@bill.Due.ToString("0")</td></tr>
+                    </table>
+                    if (bill.Due > 0)
+                    {
+                        <a class="btn btn-success btn-sm mb-2" href="@link" target="_blank">WhatsApp reminder</a>
+                    }
+                    <div class="d-flex gap-2 mb-2">
+                        <a class="btn btn-outline-primary btn-sm" asp-controller="Rooms" asp-action="Form"
+                           asp-route-id="@room.Id">Edit</a>
+                        <form asp-controller="Rooms" asp-action="Vacate" asp-route-id="@room.Id" method="post"
+                              onsubmit="return confirm('Kirayedaar ka data hatega. Room khaali karein?')">
+                            <button class="btn btn-outline-warning btn-sm">Khaali karein</button>
+                        </form>
+                    </div>
+                }
+                <form class="mt-auto" asp-controller="Rooms" asp-action="Delete" asp-route-id="@room.Id"
+                      method="post" onsubmit="return confirm('Room delete karein?')">
+                    <button class="btn btn-link btn-sm text-danger p-0">Room delete</button>
+                </form>
+            </div>
+        </div>
+    }
+</div>

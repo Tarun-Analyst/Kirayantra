@@ -6,6 +6,9 @@ public class Room : IValidatableObject
 {
     public int Id { get; set; }
 
+    public int BuildingId { get; set; }        // room kis building ka hai
+    public Building? Building { get; set; }
+
     [Required, StringLength(10)]
     public string Number { get; set; } = "";
 
@@ -13,15 +16,19 @@ public class Room : IValidatableObject
     public decimal BaseRent { get; set; } = 3500;
 
     [Range(0, 6)]
-    public int Persons { get; set; }
+    public int Persons { get; set; }           // 0 = khaali
 
     public string? TenantName { get; set; }
 
-    [RegularExpression(@"^[6-9]\d{9}$")]
+    [RegularExpression(@"^[6-9]\d{9}$", ErrorMessage = "10 digit mobile number")]
     public string? Phone { get; set; }
 
+    // poora Aadhaar number save nahi karte
+    [RegularExpression(@"^\d{4}$", ErrorMessage = "Sirf aakhri 4 digit")]
+    public string? AadhaarLast4 { get; set; }
+
+    public string? AadhaarPhoto { get; set; }
     public string? TenantPhoto { get; set; }
-    public string? RoomPhoto { get; set; }
 
     [Range(0, 1000000)]
     public int PreviousReading { get; set; }
@@ -35,7 +42,8 @@ public class Room : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
         if (CurrentReading < PreviousReading)
-            yield return new ValidationResult("Reading galat hai");
+            yield return new ValidationResult(
+                "Current reading pichli se kam nahi ho sakti");
 
         if (Persons > 0 && (string.IsNullOrWhiteSpace(TenantName)
                             || string.IsNullOrWhiteSpace(Phone)))
